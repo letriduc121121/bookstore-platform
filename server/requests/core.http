@@ -1,0 +1,111 @@
+@baseUrl = http://localhost:8080/api/v1
+@customerEmail = customer@example.com
+@staffEmail = staff@example.com
+@password = ReplaceWithYourPassword123
+@categoryId = 1
+@bookId = 1
+@itemId = 1
+@orderId = 1
+
+### Register CUSTOMER; create staffEmail and grant permissions using account-catalog.http.
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{"fullName":"Customer","email":"{{customerEmail}}","password":"{{password}}"}
+
+### CUSTOMER login
+# @name customerLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{"email":"{{customerEmail}}","password":"{{password}}"}
+
+### STAFF login (after admin creates the account and grants CATALOG_MANAGE/ORDER_MANAGE)
+# @name staffLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{"email":"{{staffEmail}}","password":"{{password}}"}
+
+### Public catalog
+GET {{baseUrl}}/books?keyword=&page=0&size=12
+
+### Create category; copy returned id to categoryId above
+POST {{baseUrl}}/categories
+Authorization: Bearer {{staffLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"name":"Software","description":"Programming books"}
+
+### Create book; copy returned id to bookId above
+POST {{baseUrl}}/books
+Authorization: Bearer {{staffLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"sku":"BK-CLEAN-CODE","title":"Clean Code","authorName":"Robert Martin","description":"Programming","price":86000,"stock":10,"language":"vi","categoryId":{{categoryId}}}
+
+### Profile
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{customerLogin.response.body.$.data.accessToken}}
+
+### Add cart; copy data.items[].id to itemId above
+POST {{baseUrl}}/cart/items
+Authorization: Bearer {{customerLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"bookId":{{bookId}},"quantity":2}
+
+### View cart
+GET {{baseUrl}}/cart
+Authorization: Bearer {{customerLogin.response.body.$.data.accessToken}}
+
+### Set final quantity
+PUT {{baseUrl}}/cart/items/{{itemId}}
+Authorization: Bearer {{customerLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"quantity":1}
+
+### Checkout current cart; copy returned id to orderId above
+POST {{baseUrl}}/orders
+Authorization: Bearer {{customerLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"receiverName":"Customer","phoneNumber":"0901234567","shippingAddress":"123 Hanoi"}
+
+### Mock payment (only for simulation)
+POST {{baseUrl}}/payments/mock
+Authorization: Bearer {{customerLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"orderId":{{orderId}},"paymentMethod":"MOCK_BANKING","status":"SUCCESS"}
+
+### STAFF list orders
+GET {{baseUrl}}/staff/orders?status=PAID
+Authorization: Bearer {{staffLogin.response.body.$.data.accessToken}}
+
+### STAFF ships a paid order
+PUT {{baseUrl}}/orders/{{orderId}}/status
+Authorization: Bearer {{staffLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"status":"SHIPPING"}
+
+### STAFF marks delivered
+PUT {{baseUrl}}/orders/{{orderId}}/status
+Authorization: Bearer {{staffLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"status":"DELIVERED"}
+
+### Customer tracking
+GET {{baseUrl}}/orders/{{orderId}}/tracking
+Authorization: Bearer {{customerLogin.response.body.$.data.accessToken}}
+
+### Optional: cancel a PENDING order, not the paid/delivered order above
+PUT {{baseUrl}}/orders/{{orderId}}/cancel
+Authorization: Bearer {{customerLogin.response.body.$.data.accessToken}}
+
+### Optional: clear cart
+DELETE {{baseUrl}}/cart
+Authorization: Bearer {{customerLogin.response.body.$.data.accessToken}}

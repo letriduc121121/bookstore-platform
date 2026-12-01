@@ -1,0 +1,132 @@
+@baseUrl = http://localhost:8080/api/v1
+@adminEmail = admin@example.com
+@password = ReplaceWithYourPassword123
+@staffId = 2
+@customerId = 3
+@bookId = 1
+@categoryId = 1
+@googleIdToken = paste-real-google-id-token
+
+### First admin: register this email, then set its role to ADMIN in local SQL (README).
+# @name adminLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{"email":"{{adminEmail}}","password":"{{password}}"}
+
+### Create staff and grant permissions
+POST {{baseUrl}}/admin/staff
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"fullName":"Staff","email":"staff@example.com","password":"{{password}}","active":true,"permissions":["CATALOG_MANAGE","ORDER_MANAGE"]}
+
+### List staff
+GET {{baseUrl}}/admin/staff?keyword=&page=0&size=12
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+
+### Replace all staff permissions; [] revokes all
+PUT {{baseUrl}}/admin/staff/{{staffId}}/permissions
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"permissions":["CATALOG_MANAGE"]}
+
+### Update staff; omit password to preserve it
+PUT {{baseUrl}}/admin/staff/{{staffId}}
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"fullName":"Updated Staff","email":"staff@example.com","phone":"0901234567","active":true}
+
+### Create customer
+POST {{baseUrl}}/admin/customers
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"fullName":"Customer","email":"customer@example.com","password":"{{password}}","active":true}
+
+### Read customer
+GET {{baseUrl}}/admin/customers/{{customerId}}
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+
+### Update customer
+PUT {{baseUrl}}/admin/customers/{{customerId}}
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"fullName":"Updated Customer","email":"customer@example.com","address":"Hanoi","phone":"0901234567","active":true}
+
+### Google Login: requires GOOGLE_CLIENT_ID and a genuine token issued for that client
+POST {{baseUrl}}/auth/google
+Content-Type: application/json
+
+{"idToken":"{{googleIdToken}}"}
+
+### Profile (admin can use customer-facing profile functionality)
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+
+### Update own profile
+PUT {{baseUrl}}/users/me
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"fullName":"Admin","phone":"0901234567","address":"Hanoi"}
+
+### Full book metadata (create category first)
+POST {{baseUrl}}/books
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{
+  "sku":"BOOK-FULL-001",
+  "title":"Book with full metadata",
+  "authorName":"Main Author, Second Author",
+  "description":"Description",
+  "price":86000,
+  "oldPrice":100000,
+  "stock":10,
+  "language":"vi",
+  "categoryId":{{categoryId}},
+  "publisherName":"Publisher",
+  "publishedYear":2025,
+  "pageCount":300,
+  "coverUrl":"https://example.com/cover.png",
+  "images":["https://example.com/cover.png"],
+  "extraCategoryIds":[]
+}
+
+### Search/filter/sort public books
+GET {{baseUrl}}/books?keyword=Author&minPrice=10000&maxPrice=100000&minRating=0&inStock=true&sort=price_asc&page=0&size=12
+
+### Upload an image: replace local-image.png with an existing local image path
+POST {{baseUrl}}/media/upload
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+Content-Type: multipart/form-data; boundary=BookImageBoundary
+
+--BookImageBoundary
+Content-Disposition: form-data; name="file"; filename="image.png"
+Content-Type: image/png
+
+< ./local-image.png
+--BookImageBoundary--
+
+### Optional: soft delete category
+DELETE {{baseUrl}}/categories/{{categoryId}}
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+
+### Optional: soft delete customer and revoke sessions
+DELETE {{baseUrl}}/admin/customers/{{customerId}}
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+
+### Optional: change own password; old tokens become invalid, login again afterward
+PUT {{baseUrl}}/users/me/password
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{"currentPassword":"{{password}}","newPassword":"ReplaceWithAnotherPassword123"}
+
+### Logout only the current session
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{adminLogin.response.body.$.data.accessToken}}

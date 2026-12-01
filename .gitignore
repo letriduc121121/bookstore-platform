@@ -1,0 +1,29 @@
+.work/
+.tmp/
+.m2/
+.maven/
+
+# Local tools and IDE settings
+.kiro/
+.idea/
+.vscode/
+
+# Build and dependency output
+target/
+build/
+dist/
+node_modules/
+
+# Runtime files and logs
+uploads/
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.*
+!.env.example

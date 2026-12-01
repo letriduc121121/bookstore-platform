@@ -1,0 +1,21 @@
+.register-card {
+  width: 100%;
+  max-width: 480px;
+  padding: clamp(20px, 5vw, 36px);
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.register-card h1 { color: var(--primary); font-size: 1.6rem; margin-bottom: 18px; }
+.register-card form { display: grid; gap: 12px; }
+.register-card label { display: grid; gap: 5px; font-size: .875rem; font-weight: 600; }
+.register-card input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; }
+.register-card .btn-primary { justify-content: center; }
+.register-card p, .register-actions { font-size: .875rem; }
+.register-hint, .register-footer { color: var(--text-muted); }
+.register-card .register-error { color: #b91c1c; margin-top: 10px; }
+.register-footer { margin-top: 16px; text-align: center; }
+.register-footer a, .register-actions button { color: var(--primary); text-decoration: underline; }
+.register-actions { display: flex; gap: 16px; flex-wrap: wrap; }
